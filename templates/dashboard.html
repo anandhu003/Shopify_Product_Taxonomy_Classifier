@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Shopify Taxonomy Classifier{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Classification Dashboard</h1>
+        <p class="page-subtitle">Overview of product catalog ingestion and Shopify taxonomy matching</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'products:list' %}" class="btn btn-secondary">View All Products</a>
+    </div>
+</div>
+
+<!-- Key Stat Cards -->
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value">{{ total_products|default:"0" }}</div>
+        <div class="stat-desc">Ingested catalog items</div>
+    </div>
+
+    <div class="stat-card stat-success">
+        <div class="stat-label">Auto-Completed</div>
+        <div class="stat-value">{{ status_counts.COMPLETED|default:"0" }}</div>
+        <div class="stat-desc">Confidence &ge; 85%</div>
+    </div>
+
+    <div class="stat-card stat-warning">
+        <div class="stat-label">Needs Manual Review</div>
+        <div class="stat-value">{{ status_counts.MANUAL_REVIEW|default:"0" }}</div>
+        <div class="stat-desc">Confidence &lt; 85%</div>
+    </div>
+
+    <div class="stat-card stat-info">
+        <div class="stat-label">User Approved</div>
+        <div class="stat-value">{{ status_counts.APPROVED|default:"0" }}</div>
+        <div class="stat-desc">Manually confirmed / overridden</div>
+    </div>
+
+    <div class="stat-card stat-neutral">
+        <div class="stat-label">Pending Processing</div>
+        <div class="stat-value">{{ status_counts.PENDING|default:"0" }}</div>
+        <div class="stat-desc">Awaiting classifier run</div>
+    </div>
+
+    <div class="stat-card stat-danger">
+        <div class="stat-label">Failed</div>
+        <div class="stat-value">{{ status_counts.FAILED|default:"0" }}</div>
+        <div class="stat-desc">Encountered errors</div>
+    </div>
+</div>
+
+<!-- Interactive Processing Control Box -->
+<div class="card interactive-box">
+    <div class="interactive-header">
+        <div>
+            <h2>Batch Product Processing</h2>
+            <p>Run the rule-based classifier with dynamic weight renormalization across pending catalog rows.</p>
+        </div>
+        <div class="batch-controls">
+            <button id="btnProcessBatch" class="btn btn-primary btn-lg" onclick="triggerBatchProcessing(100)">
+                <span class="btn-text">Process Next 100 Products</span>
+                <span class="spinner" style="display:none;"></span>
+            </button>
+            <button id="btnProcessAll" class="btn btn-secondary" onclick="triggerBatchProcessing(1000)">
+                Process 1,000 Products
+            </button>
+        </div>
+    </div>
+    
+    <div id="batchProgressContainer" class="progress-section" style="display:none;">
+        <div class="progress-bar-container">
+            <div id="batchProgressBar" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+        <div id="batchProgressStatus" class="progress-status-text">Processing items...</div>
+    </div>
+</div>
+
+<!-- Recent Products Section -->
+<div class="card">
+    <div class="card-header">
+        <h2>Recent Catalog Activity</h2>
+        <a href="{% url 'products:list' %}" class="card-link">View full list &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Product Type</th>
+                    <th>Suggested Category</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in recent_products %}
+                <tr>
+                    <td>
+                        <div class="product-cell">
+                            {% if p.image_url %}
+                            <img src="{{ p.image_url }}" alt="" class="product-thumb" onerror="this.onerror=null; this.src='/static/img/placeholder.svg';">
+                            {% else %}
+                            <div class="thumb-placeholder">No Img</div>
+                            {% endif %}
+                            <div>
+                                <div class="product-sku">{{ p.external_id }}</div>
+                                <div class="product-title-sm">{{ p.title|truncatechars:45 }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="type-tag">{{ p.product_type|default:"—" }}</span></td>
+                    <td>
+                        {% if p.classification.category %}
+                        <span class="cat-name">{{ p.classification.category.name }}</span>
+                        {% else %}
+                        <span class="text-muted">Not assigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.classification %}
+                        <span class="badge badge-conf-{{ p.classification.confidence|floatformat:0 }}">
+                            {{ p.classification.confidence|floatformat:2 }}
+                        </span>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.classification %}
+                        <span class="badge badge-status-{{ p.classification.status|lower }}">{{ p.classification.get_status_display }}</span>
+                        {% else %}
+                        <span class="badge badge-status-pending">PENDING</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'products:detail' p.id %}" class="btn btn-sm btn-outline">Review</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center empty-cell">No products imported yet. Run <code>python manage.py import_products</code> to get started.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

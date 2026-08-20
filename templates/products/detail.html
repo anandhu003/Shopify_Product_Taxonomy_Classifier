@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.external_id }} | Product Review{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'dashboard' %}">Dashboard</a> &rsaquo; 
+    <a href="{% url 'products:list' %}">Products</a> &rsaquo; 
+    <span>{{ product.external_id }}</span>
+</div>
+
+<div class="detail-grid">
+    <!-- Left Column: Product Information -->
+    <div class="detail-col-left">
+        <div class="card">
+            <div class="product-hero-image">
+                {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.title }}" class="main-product-img" onerror="this.onerror=null; this.src='/static/img/placeholder.svg'; document.getElementById('imgNotice').style.display='block';">
+                <div id="imgNotice" class="image-notice" style="display:none;">Note: Image URL failed to load in browser; fallback rendered.</div>
+                {% else %}
+                <div class="no-image-box">No Image Provided</div>
+                {% endif %}
+            </div>
+            
+            <div class="product-metadata">
+                <div class="meta-sku">{{ product.external_id }}</div>
+                <h1 class="meta-title">{{ product.title }}</h1>
+                
+                <div class="meta-badges">
+                    <span class="meta-tag"><strong>Brand:</strong> {{ product.brand|default:"Modway" }}</span>
+                    <span class="meta-tag"><strong>Product Type:</strong> {{ product.product_type|default:"Not specified" }}</span>
+                </div>
+
+                <div class="meta-section">
+                    <h3>Description</h3>
+                    <div class="description-text">
+                        {% if product.description %}
+                        {{ product.description|linebreaks }}
+                        {% else %}
+                        <p class="text-muted"><em>No description provided in source data. Classifier used weight renormalization for remaining signals.</em></p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Classification Review & Actions -->
+    <div class="detail-col-right">
+        <!-- Classification Card -->
+        <div class="card review-card">
+            <div class="card-header">
+                <h2>Suggested Classification</h2>
+                <span id="badgeStatus" class="badge badge-status-{{ classification.status|lower }}">{{ classification.get_status_display }}</span>
+            </div>
+
+            <div class="suggestion-body">
+                <div class="confidence-indicator">
+                    <div class="conf-circle {% if classification.confidence >= 0.85 %}conf-high{% elif classification.confidence >= 0.50 %}conf-med{% else %}conf-low{% endif %}">
+                        <span id="confValue" class="conf-num">{{ classification.confidence|floatformat:2 }}</span>
+                        <span class="conf-label">Confidence</span>
+                    </div>
+                    <div class="conf-details">
+                        <div class="cat-label">Assigned Shopify Category:</div>
+                        <div id="catName" class="cat-display-name">
+                            {% if classification.category %}
+                            {{ classification.category.name }}
+                            {% else %}
+                            <span class="text-danger">Unclassified</span>
+                            {% endif %}
+                        </div>
+                        <div id="catPath" class="cat-display-path">
+                            {{ classification.category.path|default:"No taxonomy path assigned" }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extracted Attributes -->
+                <div class="attributes-section">
+                    <h4>Matched Taxonomy Attributes</h4>
+                    <div id="attributesList" class="attributes-grid">
+                        {% for attr in attributes %}
+                        <div class="attr-pill">
+                            <span class="attr-name">{{ attr.attribute.name }}:</span>
+                            <span class="attr-val">{{ attr.attribute_value.value }}</span>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted-sm">No specific attributes matched from text signals.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                {% if classification.error_message %}
+                <div class="alert alert-danger">
+                    <strong>Error Message:</strong> {{ classification.error_message }}
+                </div>
+                {% endif %}
+
+                <!-- Primary Action Buttons -->
+                <div class="action-buttons-group">
+                    <button type="button" class="btn btn-success btn-block" onclick="approveProduct({{ product.id }})">
+                        &check; Approve Suggestion
+                    </button>
+                    <button type="button" class="btn btn-primary btn-block" onclick="openCategoryModal({{ product.id }})">
+                        &cudarrr; Change Category...
+                    </button>
+                    <div class="action-row">
+                        <button type="button" class="btn btn-secondary" onclick="sendToReview({{ product.id }})">
+                            Flag for Review
+                        </button>
+                        <button type="button" class="btn btn-outline" onclick="retryClassification({{ product.id }})">
+                            &circlearrowright; Retry
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alternative Candidates Card -->
+        {% if alternatives %}
+        <div class="card">
+            <div class="card-header">
+                <h3>Alternative Categories</h3>
+            </div>
+            <div class="alternatives-list">
+                {% for alt in alternatives %}
+                <div class="alternative-item">
+                    <div class="alt-info">
+                        <div class="alt-name">{{ alt.category.name }}</div>
+                        <div class="alt-path">{{ alt.category.path }}</div>
+                    </div>
+                    <div class="alt-actions">
+                        <span class="alt-conf">{{ alt.confidence|floatformat:2 }}</span>
+                        <button type="button" class="btn btn-sm btn-outline" onclick="selectDirectCategory({{ product.id }}, {{ alt.category.id }}, '{{ alt.category.name|escapejs }}', '{{ alt.category.path|escapejs }}')">
+                            Select
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

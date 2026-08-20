@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Shopify Taxonomy Classifier{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    {% csrf_token %}
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <a href="{% url 'dashboard' %}" class="brand-link">
+                    <span class="brand-badge">PROTOTYPE</span>
+                    <span class="brand-title">Shopify Taxonomy Classifier</span>
+                </a>
+            </div>
+            <nav class="nav-menu">
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a>
+                <a href="{% url 'products:list' %}" class="nav-link {% if 'products' in request.path %}active{% endif %}">Products</a>
+                <a href="http://localhost:8080/?pgsql=postgres&username=postgres&db=shopify_classifier" target="_blank" class="nav-link admin-link">Database (Adminer) &UpperRightArrow;</a>
+                <a href="/admin/" target="_blank" class="nav-link admin-link">Django Admin &UpperRightArrow;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-container">
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Category Selector Modal -->
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Select Shopify Taxonomy Category</h3>
+                <button type="button" class="modal-close" onclick="closeCategoryModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-search">
+                    <input type="text" id="categorySearchInput" placeholder="Search categories (e.g. Sofa, Dining Chair, Lamp)..." autocomplete="off">
+                </div>
+                <div id="categorySearchResults" class="category-results-list">
+                    <div class="loading-state">Loading categories...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

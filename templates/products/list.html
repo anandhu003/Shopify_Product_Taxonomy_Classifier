@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Products Catalogue | Shopify Taxonomy Classifier{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Products Catalogue</h1>
+        <p class="page-subtitle">Browse and filter products by their classification and review state</p>
+    </div>
+</div>
+
+<!-- Filter Tabs & Search Bar -->
+<div class="filter-toolbar">
+    <div class="status-tabs">
+        <a href="?status=ALL{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'ALL' %}active{% endif %}">
+            All <span class="tab-badge">{{ filter_counts.ALL }}</span>
+        </a>
+        <a href="?status=COMPLETED{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'COMPLETED' %}active{% endif %}">
+            Completed <span class="tab-badge badge-success">{{ filter_counts.COMPLETED }}</span>
+        </a>
+        <a href="?status=MANUAL_REVIEW{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'MANUAL_REVIEW' %}active{% endif %}">
+            Manual Review <span class="tab-badge badge-warning">{{ filter_counts.MANUAL_REVIEW }}</span>
+        </a>
+        <a href="?status=APPROVED{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'APPROVED' %}active{% endif %}">
+            Approved <span class="tab-badge badge-info">{{ filter_counts.APPROVED }}</span>
+        </a>
+        <a href="?status=PENDING{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'PENDING' %}active{% endif %}">
+            Pending <span class="tab-badge badge-neutral">{{ filter_counts.PENDING }}</span>
+        </a>
+        <a href="?status=FAILED{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-item {% if current_status == 'FAILED' %}active{% endif %}">
+            Failed <span class="tab-badge badge-danger">{{ filter_counts.FAILED }}</span>
+        </a>
+    </div>
+
+    <form method="GET" class="search-form">
+        <input type="hidden" name="status" value="{{ current_status }}">
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Search SKU, title, type, or category..." class="search-input">
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if search_query %}
+        <a href="?status={{ current_status }}" class="btn btn-outline">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Product Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Brand</th>
+                    <th>Product Type</th>
+                    <th>Taxonomy Category</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in page_obj %}
+                <tr>
+                    <td>
+                        <div class="product-cell">
+                            {% if p.image_url %}
+                            <img src="{{ p.image_url }}" alt="" class="product-thumb" onerror="this.onerror=null; this.src='/static/img/placeholder.svg';">
+                            {% else %}
+                            <div class="thumb-placeholder">No Img</div>
+                            {% endif %}
+                            <div>
+                                <div class="product-sku"><a href="{% url 'products:detail' p.id %}">{{ p.external_id }}</a></div>
+                                <div class="product-title-sm">{{ p.title|truncatechars:50 }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="text-muted">{{ p.brand|default:"Modway" }}</span></td>
+                    <td><span class="type-tag">{{ p.product_type|default:"—" }}</span></td>
+                    <td>
+                        {% if p.classification.category %}
+                        <div class="cat-name">{{ p.classification.category.name }}</div>
+                        <div class="cat-path-xs">{{ p.classification.category.path }}</div>
+                        {% else %}
+                        <span class="text-muted">Unassigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.classification %}
+                        <span class="badge badge-conf {% if p.classification.confidence >= 0.85 %}badge-conf-high{% elif p.classification.confidence >= 0.50 %}badge-conf-med{% else %}badge-conf-low{% endif %}">
+                            {{ p.classification.confidence|floatformat:2 }}
+                        </span>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.classification %}
+                        <span class="badge badge-status-{{ p.classification.status|lower }}">{{ p.classification.get_status_display }}</span>
+                        {% else %}
+                        <span class="badge badge-status-pending">PENDING</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'products:detail' p.id %}" class="btn btn-sm btn-primary">Review</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center empty-cell">No products found matching your filter.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="pagination-bar">
+        <div class="pagination-info">
+            Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total products)
+        </div>
+        <div class="pagination-links">
+            {% if page_obj.has_previous %}
+            <a href="?page=1&status={{ current_status }}&q={{ search_query }}" class="page-link">&laquo; First</a>
+            <a href="?page={{ page_obj.previous_page_number }}&status={{ current_status }}&q={{ search_query }}" class="page-link">&lsaquo; Prev</a>
+            {% endif %}
+
+            <span class="page-current">{{ page_obj.number }}</span>
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&status={{ current_status }}&q={{ search_query }}" class="page-link">Next &rsaquo;</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}&status={{ current_status }}&q={{ search_query }}" class="page-link">Last &raquo;</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+  <rect width="200" height="200" fill="#F1F5F9"/>
+  <path d="M70 85C78.2843 85 85 78.2843 85 70C85 61.7157 78.2843 55 70 55C61.7157 55 55 61.7157 55 70C55 78.2843 61.7157 85 70 85Z" fill="#94A3B8"/>
+  <path d="M40 155L85 105L120 135L145 110L170 155H40Z" fill="#CBD5E1"/>
+  <text x="100" y="175" text-anchor="middle" fill="#64748B" font-family="sans-serif" font-size="12">Image Unavailable</text>
+</svg>
